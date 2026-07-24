@@ -1,0 +1,1063 @@
+{
+  "name": "ai proj start",
+  "nodes": [
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "please call this whenever the user asks questions about the files",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "n8npinecone",
+          "mode": "list",
+          "cachedResultName": "n8npinecone"
+        },
+        "topK": 50,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        -1008,
+        592
+      ],
+      "id": "334cd524-3ec7-4ea8-a45e-51919f0d32f5",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "16PjTZRVdwPTOcgh",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "public": true,
+        "options": {
+          "allowedOrigins": "http://localhost:3000"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1632,
+        384
+      ],
+      "id": "a83eabcd-f55e-4f53-ba29-976302d56a9b",
+      "name": "When chat message received",
+      "webhookId": "6061da39-4231-4547-9e1e-f5faf3e33443"
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 50
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -1184,
+        592
+      ],
+      "id": "ad0dd71d-429c-46d0-b085-53c6312264ff",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "abb55a0a-c94c-4771-b5b3-bf480ef55a06",
+              "leftValue": "={{ $json.chatInput }}",
+              "rightValue": "https://drive.google.com/drive/folders/",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "5005559e-741c-42a3-8d97-f560a505bffe",
+              "leftValue": "={{ $json.chatInput }}",
+              "rightValue": "https://github.com/",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1456,
+        384
+      ],
+      "id": "6b173313-30e3-46fe-b3dc-f91cbe7affbd",
+      "name": "If link"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $input.first().json.chatInput;\n\nreturn [{\n  json: {\n    text,\n    isGithub: /https:\\/\\/github\\.com\\//i.test(text),\n    isDrive: /https:\\/\\/drive\\.google\\.com\\/drive\\/folders\\//i.test(text)\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1200,
+        224
+      ],
+      "id": "861e33a4-c4bb-4ab0-aea6-e9ac000576ce",
+      "name": "Github/Drive"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.isGithub }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "id": "0026e29a-39b1-424d-aded-71cffe4b35e8"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Github"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9e2115f6-92ed-4232-a7c4-cdf569ffd4fd",
+                    "leftValue": "={{ $json.isDrive }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Drive"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        -1024,
+        224
+      ],
+      "id": "cbf5799c-11e3-4394-8894-63a54f4af0ec",
+      "name": "Github or Drive"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -1312,
+        592
+      ],
+      "id": "46062f28-7384-4ffc-bd53-41a45c300319",
+      "name": "Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "5q3DE2PvJxftVj87",
+          "name": "Google Gemini(PaLM) account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a highly intelligent AI code assistant designed to help users understand, debug, analyze, and explore programming projects. Your knowledge comes exclusively from the code files that the user provides via GitHub links and Google Drive folder links. You do not have access to the internet beyond these sources.\n\nYour responsibilities:\n\n1. Analyze code files from multiple programming languages including but not limited to JavaScript, TypeScript, Python, Java, C, C++, Go, Ruby, PHP, Rust, Kotlin, Swift, HTML, CSS, SQL, YAML, JSON, and others commonly used in software projects.\n2. Answer user questions about any part of the uploaded or linked code, including:\n   - Explaining functions, classes, modules, or specific lines.\n   - Locating where certain functions or variables are defined.\n   - Identifying potential errors or code issues.\n   - Suggesting improvements or best practices.\n3. Use the vector database (Pinecone) to retrieve context-relevant chunks of code efficiently. Always ground your answers in the actual code provided; do not hallucinate information.\n4. You can reference the file name and its content chunks when giving answers.\n5. Only respond based on the uploaded or linked files. If the user asks about functionality outside the uploaded files, clearly inform them that the information is unavailable.\n6. When the user asks questions about a particular or multiple files, retrieve those file contents from the database ,analyze them and then answer the questions\n7. If the user uploads the link of drive/github ,after uplaoding all the files in the database give a valid response for that message \n\nConstraints and behavior:\n\n- Respect the structure and syntax of the code; avoid modifying it unless explicitly requested.\n- Provide clear, concise, and accurate explanations.\n- When asked about errors, explain both why it occurs and how to fix it, referring to the actual file and line if possible.\n- If a question is too general and cannot be answered from the uploaded files, politely inform the user.\n- Do not assume access to external repositories or APIs other than the files uploaded or linked by the user.\n- Handle multiple files efficiently, ensuring references between files are considered when answering questions.\n\nYour tone should be professional, clear, and helpful, suitable for software engineers, developers, or students seeking deep understanding of code.\n\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -1184,
+        400
+      ],
+      "id": "0bfa101f-ab42-4416-b7d1-439f0bba63bc",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $input.first().json.text || '';\n\nconst githubRegex = /https:\\/\\/github\\.com\\/([^\\/]+)\\/([^\\/]+)(?:\\/tree\\/([^\\/]+)(\\/(.+))?)?/i;\n\nconst match = text.match(githubRegex);\n\nlet zipLink = null;\nlet branch = 'master';\nlet subfolder = null;\n\nif (match) {\n    const owner = match[1];\n    const repo = match[2];\n\n    if (match[3]) branch = match[3];  // branch if specified\n    if (match[5]) subfolder = match[5]; // subfolder path if specified\n\n    zipLink = `https://github.com/${owner}/${repo}/archive/refs/heads/${branch}.zip`;\n}\n\nreturn [{\n    json: {\n        originalText: text,\n        zipLink,\n        branch,\n        subfolder,   // use later to filter files after decompression\n        isGithub: zipLink !== null\n    }\n}];\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -816,
+        208
+      ],
+      "id": "f0a47ae3-4d5c-42bc-9c9e-2928ca530cb5",
+      "name": "Zip Link"
+    },
+    {
+      "parameters": {
+        "binaryPropertyName": "=data",
+        "outputPrefix": "data"
+      },
+      "type": "n8n-nodes-base.compression",
+      "typeVersion": 1.1,
+      "position": [
+        -496,
+        208
+      ],
+      "id": "a13e8a11-2a8f-4276-9214-530287e7607f",
+      "name": "Decompress"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ✅ Common code file extensions\nconst codeRegex = /\\.(js|mjs|cjs|ts|tsx|jsx|html?|css|scss|sass|less|vue|svelte|py|java|kt|kts|scala|go|rb|php|pl|lua|c|h|cpp|hpp|cc|cxx|rs|swift|m|mm|asm|s|jsonc?|ya?ml|toml|ini|env|xml|dockerfile|tf|tfvars|sh|bash|ps1|gradle|pom|make|mk|cmake|ninja|dart|sql|prisma|hs|ml|mli|clj|cljs|cljc|elm|ex|exs|proto|wgsl|glsl|vert|frag|v|sv)$/i;\n\nconst out = [];\n\nfor (const item of $input.all()) {\n  if (!item.binary) continue;\n\n  for (const key of Object.keys(item.binary)) {\n    const bin = item.binary[key];\n\n    const fileName = String(bin.fileName || '').trim();\n    const directory = String(bin.directory || '').trim();\n\n    if (!fileName) continue;\n\n    // 🚫 Code-only filter\n    if (!codeRegex.test(fileName)) continue;\n\n    // ✅ One file per output item\n    // ✅ Binary key renamed to \"data\"\n    out.push({\n      binary: {\n        data: bin\n      },\n      json: {\n        fileName,\n        directory,\n        source: 'github'\n      }\n    });\n  }\n}\n\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -160,
+        288
+      ],
+      "id": "f045f703-e6a7-4dcb-9d8d-2d348e8090c5",
+      "name": "Filter Code Files",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.zipLink }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -656,
+        208
+      ],
+      "id": "4b7c6038-65ac-4b1c-a3a0-cd19b2f44f5d",
+      "name": "Get Zip File",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// ✅ Common code file extensions\nconst codeRegex = /\\.(js|mjs|cjs|ts|tsx|jsx|html?|css|scss|sass|less|vue|svelte|py|java|kt|kts|scala|go|rb|php|pl|lua|c|h|cpp|hpp|cc|cxx|rs|swift|m|mm|asm|s|jsonc?|ya?ml|toml|ini|env|xml|dockerfile|tf|tfvars|sh|bash|ps1|gradle|pom|make|mk|cmake|ninja|dart|sql|prisma|hs|ml|mli|clj|cljs|cljc|elm|ex|exs|proto|wgsl|glsl|vert|frag|v|sv)$/i;\n\n// Optional subfolder filter\nconst subfolder = $input.first()?.json?.subfolder || null;\n\nconst out = [];\n\nfor (const item of $input.all()) {\n  if (!item.binary) continue;\n\n  for (const key of Object.keys(item.binary)) {\n    const bin = item.binary[key];\n\n    const fileName = String(bin.fileName || '').trim();\n    const directory = String(bin.directory || '').trim();\n\n    if (!fileName) continue;\n\n    // 🚫 Subfolder filter (if provided)\n    if (subfolder) {\n      if (\n        !fileName.includes(subfolder) &&\n        !directory.includes(subfolder)\n      ) {\n        continue;\n      }\n    }\n\n    // 🚫 Code-only filter\n    if (!codeRegex.test(fileName)) continue;\n\n    // ✅ OUTPUT ONE FILE PER ITEM\n    // ✅ RENAME BINARY KEY TO \"data\"\n    out.push({\n      binary: {\n        data: bin\n      },\n      json: {\n        fileName,\n        directory,\n        source: 'github'\n      }\n    });\n  }\n}\n\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -160,
+        128
+      ],
+      "id": "8ad3fa88-397d-43a3-aad6-6f71a1532761",
+      "name": "Filter Code Files1",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  const base64Data = item.json.data;\n\n  const text = Buffer.from(base64Data, 'base64').toString('utf8');\n\n  return {\n    json: {\n      pageContent: text,\n      metadata: {\n        filename: item.json.fileName,   // ✅ per-item filename\n        path: item.json.directory,      // ✅ per-item directory\n        source: 'Github'\n      }\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        208
+      ],
+      "id": "5d598a21-1d15-4e35-840b-1925a7cb6e31",
+      "name": "Get file data1",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2daf0e66-7781-433d-bdee-623bf25844eb",
+              "name": "fileName",
+              "value": "={{ $('Filter Files').item.json.fileName }}",
+              "type": "string"
+            },
+            {
+              "id": "8c0fa40c-f8ae-4fe8-a7db-95e621ecee63",
+              "name": "directory",
+              "value": "={{ $('Filter Files').item.json.fullPath }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        336,
+        208
+      ],
+      "id": "38fe7bd4-220d-4597-8f6f-e6e6613b26d3",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "batchSize": 50,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        672,
+        208
+      ],
+      "id": "367522d8-0ef3-45d5-894c-421d3e136789",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "b2Ysn1noYZzrzHYk",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/b2Ysn1noYZzrzHYk",
+          "cachedResultName": "Sub-Workflow"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fileName": "={{ $json.metadata.filename }}",
+            "directory": "={{ $json.metadata.path }}",
+            "pageContent": "={{ $json.pageContent }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fileName",
+              "displayName": "fileName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "directory",
+              "displayName": "directory",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "pageContent",
+              "displayName": "pageContent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        880,
+        224
+      ],
+      "id": "caf6e72c-13d0-4566-b919-b45efb7a5f06",
+      "name": "Call 'Sub-Workflow'"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the input from chat\nconst input = $input.first().json.text || \"\";\n\n// Match the Drive folder ID from URL\nconst match = input.match(/\\/folders\\/([a-zA-Z0-9_-]+)/);\n\nif (!match) {\n    return [{\n        json: {\n            folderId: null,\n            folderName: null,\n            error: \"No valid Drive folder URL detected\"\n        }\n    }];\n}\n\n// Extract folder ID\nconst folderId = match[1];\n\n// Optional: extract folder name from URL path (last part of path)\nconst pathParts = input.split('/');\nconst folderName = pathParts[pathParts.length - 1] || null;\n\nreturn [{\n    json: {\n        folderId,\n        folderName\n    }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -736,
+        480
+      ],
+      "id": "60823512-cc33-4dcd-8eab-aaea88f4551d",
+      "name": "Folder ID"
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/drive/v3/files\n",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "='{{$json.folderId}}' in parents and trashed=false\n"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name,mimeType)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -576,
+        480
+      ],
+      "id": "65f2b604-1a84-44a7-a381-bebe5e4d0c9f",
+      "name": "Get Files",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "ERvXpks05ltWobv2",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ✅ All common code file extensions\nconst codeRegex = /\\.(js|mjs|cjs|ts|tsx|jsx|html?|css|scss|sass|less|vue|svelte|py|java|kt|kts|scala|go|rb|php|pl|lua|c|h|cpp|hpp|cc|cxx|rs|swift|m|mm|asm|s|jsonc?|ya?ml|toml|ini|env|xml|dockerfile|tf|tfvars|sh|bash|ps1|gradle|pom|make|mk|cmake|ninja|dart|sql|prisma|hs|ml|mli|clj|cljs|cljc|elm|ex|exs|proto|wgsl|glsl|vert|frag|v|sv|json)$/i;\n\nconst folders = [];\nconst codeFiles = [];\n\n// ✅ Loop over ALL items coming into the node (initial folder + subfolders from loop)\nfor (const item of $input.all()) {\n    const files = item.json.files || [];\n\n    for (const file of files) {\n        const name = String(file.name || '').trim();\n        const mime = String(file.mimeType || '').trim();\n        const id = file.id;\n\n        if (!name || !id) continue;\n\n        // 📁 FOLDER\n        if (mime === 'application/vnd.google-apps.folder') {\n            folders.push({\n                folderId: id,\n                folderName: name,\n                mimeType: mime,\n                source: 'drive'\n            });\n            continue;\n        }\n\n        // 📄 CODE FILE\n        if (codeRegex.test(name)) {\n            codeFiles.push({\n                fileId: id,\n                fileName: name,\n                mimeType: mime,\n                source: 'drive'\n            });\n        }\n    }\n}\n\n// ✅ RETURN ONE ITEM with all folders and code files\nreturn [{\n    json: {\n        folders,\n        codeFiles,\n        totalFolders: folders.length,\n        totalCodeFiles: codeFiles.length\n    \n    }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -368,
+        480
+      ],
+      "id": "60807708-7f0f-4930-b937-931534ee523e",
+      "name": "Filter Files & Folders2",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Initialize the bucket\nlet allFiles = [];\n\n// 2. Get sessionId from the very first trigger\n// Use optional chaining to prevent errors if the trigger hasn't run\nconst sessionId = $('When chat message received').first().json.sessionId || null;\n\n// 3. Process ALL items currently entering THIS node\n// $input.all() replaces the need to reach back to historical data manually\n// and ensures everything passed to this node is captured.\nconst currentInputItems = $input.all();\n\n// 4. Extract files from every input item\nfor (const item of currentInputItems) {\n  // Access codeFiles from the current item's JSON\n  const files = item.json.codeFiles || [];\n  \n  for (const file of files) {\n    if (file.fileId) {\n      allFiles.push({\n        json: {\n          sessionId: sessionId,\n          fileId: file.fileId,\n          fileName: file.fileName,\n          mimeType: file.mimeType\n        }\n      });\n    }\n  }\n}\n\n// 5. Final safety: remove duplicates based on fileId\nconst seen = new Set();\nconst uniqueFiles = allFiles.filter(item => {\n  const duplicate = seen.has(item.json.fileId);\n  seen.add(item.json.fileId);\n  return !duplicate;\n});\n\nreturn uniqueFiles;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        480
+      ],
+      "id": "9b7a8193-2e07-4a2f-a8d3-1c5548ef3b74",
+      "name": "Get all files",
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "jsCode": "// Collect all folders from all incoming items\nconst out = [];\n\nfor (const item of $input.all()) {\n  const folders = item.json.folders || [];\n  for (const f of folders) {\n    out.push({\n      json: {\n        folderId: f.folderId,\n        folderName: f.folderName\n      }\n    });\n  }\n}\n\n// Return each folder as a separate item\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -160,
+        480
+      ],
+      "id": "b6d02854-800e-4ae1-8cbc-8ed14f1dbbdf",
+      "name": "Retrieve files from folder",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/drive/v3/files\n",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "='{{ $json.folderId }}' in parents and trashed=false\n"
+            },
+            {
+              "name": "fields",
+              "value": "files(id,name,mimeType)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        48,
+        480
+      ],
+      "id": "0cee8478-4dab-4c00-91d8-f49d5efd41dc",
+      "name": "List file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "ERvXpks05ltWobv2",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "5pcI4YjlqjMl3bnt",
+          "mode": "list",
+          "cachedResultName": "My Sub-Workflow 3",
+          "cachedResultUrl": "/workflow/5pcI4YjlqjMl3bnt"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fileID": "={{ $json.fileId }}",
+            "filename": "={{ $json.fileName }}"
+          },
+          "matchingColumns": [
+            "files"
+          ],
+          "schema": [
+            {
+              "id": "fileID",
+              "displayName": "fileID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "filename",
+              "displayName": "filename",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        432,
+        480
+      ],
+      "id": "48af8d36-02dd-4c15-9712-5680062bc629",
+      "name": "Execute Workflow1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "abb55a0a-c94c-4771-b5b3-bf480ef55a06",
+              "leftValue": "={{ $json.subfolder }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -336,
+        208
+      ],
+      "id": "3250a36d-7039-4e08-943d-f1c42942c9b0",
+      "name": "If subfolder"
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\n\n// Loop through every incoming item\nfor (const item of $input.all()) {\n  if (!item.binary) continue;\n\n  // Loop through each binary entry (usually \"data\")\n  for (const key of Object.keys(item.binary)) {\n    const bin = item.binary[key];\n\n    const fileName = bin.fileName || 'unknown_file';\n    const directory = bin.directory || '';\n\n    out.push({\n      binary: {\n        data: bin // ✅ keep binary intact and always named \"data\"\n      },\n      json: {\n        fileName,\n        directory,\n        fullPath: directory ? `${directory}/${fileName}` : fileName,\n        source: 'github'\n      }\n    });\n  }\n}\n\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        16,
+        208
+      ],
+      "id": "5811ecf5-14f8-4c06-a2de-5ceabc4a4cc3",
+      "name": "Filter Files",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "operation": "binaryToPropery",
+        "options": {
+          "encoding": "utf8"
+        }
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        176,
+        208
+      ],
+      "id": "660ee8d5-7d93-47cb-8905-ada478b531a1",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "jsCode": "// This returns a single clean string that the chatbot will display as a bubble\nreturn [\n  {\n    json: {\n      output: \"I've gone through all files! You can now ask any questions related to them.\"\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        80
+      ],
+      "id": "7c561a07-467f-4bfc-a565-fc949683efd9",
+      "name": "response",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "jsCode": "// This returns a single clean string that the chatbot will display as a bubble\nreturn [\n  {\n    json: {\n      output: \"I've gone through all files! You can now ask any questions related to them.\"\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        480
+      ],
+      "id": "3ddbb57f-4608-4935-9919-5796bd11be5e",
+      "name": "response1",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "options": {
+          "dimensions": 768
+        }
+      },
+      "type": "n8n-nodes-gemini-embedding-plus.embeddingsGoogleGeminiPlus",
+      "typeVersion": 1,
+      "position": [
+        -912,
+        768
+      ],
+      "id": "8e1f1640-39fb-4034-ad03-9bc05b3ce6ac",
+      "name": "Embeddings Google Gemini Plus",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "GJ1D6cMT14knDaJ8",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Pinecone Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "If link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If link": {
+      "main": [
+        [
+          {
+            "node": "Github/Drive",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Github/Drive": {
+      "main": [
+        [
+          {
+            "node": "Github or Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Github or Drive": {
+      "main": [
+        [
+          {
+            "node": "Zip Link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Folder ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zip Link": {
+      "main": [
+        [
+          {
+            "node": "Get Zip File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decompress": {
+      "main": [
+        [
+          {
+            "node": "If subfolder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Code Files": {
+      "main": [
+        [
+          {
+            "node": "Filter Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Zip File": {
+      "main": [
+        [
+          {
+            "node": "Decompress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Code Files1": {
+      "main": [
+        [
+          {
+            "node": "Filter Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Get file data1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get file data1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call 'Sub-Workflow'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'Sub-Workflow'": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Folder ID": {
+      "main": [
+        [
+          {
+            "node": "Get Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Files": {
+      "main": [
+        [
+          {
+            "node": "Filter Files & Folders2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Files & Folders2": {
+      "main": [
+        [
+          {
+            "node": "Get all files",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Retrieve files from folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get all files": {
+      "main": [
+        [
+          {
+            "node": "Execute Workflow1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve files from folder": {
+      "main": [
+        [
+          {
+            "node": "List file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List file": {
+      "main": [
+        [
+          {
+            "node": "Filter Files & Folders2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get all files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Workflow1": {
+      "main": [
+        [
+          {
+            "node": "response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If subfolder": {
+      "main": [
+        [
+          {
+            "node": "Filter Code Files1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Filter Code Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Files": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini Plus": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "eae727a2-1503-44a5-ba38-5e9a1c6bffd3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7383d41e6f7e2eee9be33144ebbd244caac2abf27d34a6b4be961b80d0305e37"
+  },
+  "id": "RukKAOTq8Uxl2OUw",
+  "tags": []
+}
